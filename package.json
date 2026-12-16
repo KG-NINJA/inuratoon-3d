@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "vite --open /dev.html",
+    "build": "tsc --noEmit && vite build && cp dist/dev.html dist/index.html && cp dist/dev.html dist/inuratoon-3d.html && cp dist/dev.html index.html && cp dist/dev.html docs/index.html",
     "preview": "vite preview"
   },
   "dependencies": {

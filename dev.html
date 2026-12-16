@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>イヌラトゥーン 3D — 夕方の公園 縄張りバトル</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-wrap"></div>
+
+      <!-- Top HUD -->
+      <header id="hud" class="hud hidden" aria-label="ゲーム情報">
+        <div class="hud-stats">
+          <div class="stat-card stat-territory">
+            <div class="stat-row">
+              <span class="stat-label">縄張り</span>
+              <span id="hud-territory" class="stat-value">0.0%</span>
+              <span class="stat-goal">/ 40%</span>
+            </div>
+            <div class="bar-track">
+              <div id="bar-territory" class="bar-fill bar-fill-orange" style="width: 0%"></div>
+              <div class="bar-goal-line" title="勝利ライン 40%"></div>
+            </div>
+          </div>
+
+          <div class="stat-card stat-water">
+            <div class="stat-row">
+              <span class="stat-label">水残量</span>
+              <span id="hud-water" class="stat-value">100</span>
+              <span class="stat-goal">/ 100</span>
+            </div>
+            <div class="bar-track">
+              <div id="bar-water" class="bar-fill bar-fill-blue" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="stat-card stat-time">
+            <div class="stat-label">残り時間</div>
+            <div id="hud-time" class="stat-time-val">03:00</div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" type="button" title="消音 (M)">音ON</button>
+          <button id="btn-pause" class="icon-btn" type="button" title="一時停止 (P)">一時停止</button>
+          <button id="btn-restart" class="icon-btn" type="button" title="リスタート">やり直し</button>
+        </div>
+      </header>
+
+      <!-- Boost badge -->
+      <div id="boost-badge" class="boost-badge hidden">
+        コロ加速 1.5x <span id="boost-time">6.0秒</span>
+      </div>
+
+      <!-- Freeze warning banner (most important mechanic visual explanation) -->
+      <div id="freeze-banner" class="freeze-banner hidden" role="alert">
+        <div class="freeze-title">硬直中（移動不能）</div>
+        <div id="freeze-reason" class="freeze-reason"></div>
+      </div>
+
+      <!-- Toast notification -->
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- Hold action gauge -->
+      <div id="hold-gauge" class="hold-gauge hidden">
+        <div id="hold-label" class="hold-label">マーキング中...</div>
+        <div class="hold-track">
+          <div id="hold-fill" class="hold-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- PC Controls hint -->
+      <div id="pc-hint" class="pc-hint hidden">
+        移動: WASD / 矢印 ・ マーキング/給水: 停止してSpace長押し ・ 足跡を嗅ぐ: E
+      </div>
+
+      <!-- Touch controls for iPhone / Mobile -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="joystick-zone" class="joystick-zone" aria-label="移動スティック">
+          <div class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="touch-buttons">
+          <button id="btn-touch-sniff" class="touch-btn touch-btn-sniff" type="button">
+            嗅ぐ<span class="touch-sub">コロ足跡</span>
+          </button>
+          <button id="btn-touch-action" class="touch-btn touch-btn-action" type="button">
+            <span id="touch-action-label">マーキング</span>
+            <span class="touch-sub">止まって長押し</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Title overlay -->
+      <section id="overlay-title" class="overlay">
+        <div class="modal-card">
+          <div class="badge-evening">夕方ローポリ3D公園バトル</div>
+          <h1 class="game-title">イヌラトゥーン 3D</h1>
+          <p class="subtitle">
+            自犬「ポチ (Lv2)」で3分以内に公園の遊べる地面の<strong>40%以上</strong>を縄張りにしよう！
+          </p>
+          <ul class="rule-list">
+            <li><strong>マーキング＆給水：</strong>止まって <code>Space</code> 長押しでマーキング（水消費）。2か所の水飲み場で同じ長押しで満タン給水。</li>
+            <li><strong>格上の視線に注意：</strong>Lv3クロ・Lv4ボス・ゴンの視界内（生け垣で遮蔽可）では見られている間ずっと<strong>硬直（移動不能）</strong>。全員の視線が外れると即解除！同格Lv2・格下Lv1は対象外。</li>
+            <li><strong>上書き＆味方コロ：</strong>格上の跡も奪える（戻ってから気づく）。味方コロの足跡を <code>E</code> で嗅ぐと6秒間1.5倍速（同じ足跡は1回のみ）。</li>
+          </ul>
+          <button id="btn-start" class="primary-btn" type="button">試合スタート（3分間）</button>
+        </div>
+      </section>
+
+      <!-- Pause overlay -->
+      <section id="overlay-pause" class="overlay hidden">
+        <div class="modal-card modal-compact">
+          <h2>一時停止中</h2>
+          <p id="pause-reason" class="pause-reason"></p>
+          <div class="modal-btn-row">
+            <button id="btn-resume" class="primary-btn" type="button">再開する</button>
+            <button id="btn-pause-restart" class="secondary-btn" type="button">最初からやり直す</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Result overlay -->
+      <section id="overlay-result" class="overlay hidden">
+        <div class="modal-card">
+          <div id="result-badge" class="result-badge">結果</div>
+          <h2 id="result-title" class="result-title">勝利！</h2>
+          <p id="result-desc" class="result-desc"></p>
+          <div class="result-grid">
+            <div class="result-item">
+              <span class="r-label">自分の縄張り</span>
+              <span id="res-player-pct" class="r-val">0.0%</span>
+            </div>
+            <div class="result-item">
+              <span class="r-label">マーキング回数</span>
+              <span id="res-marks" class="r-val">0</span>
+            </div>
+            <div class="result-item">
+              <span class="r-label">格上跡の上書き</span>
+              <span id="res-stolen" class="r-val">0</span>
+            </div>
+            <div class="result-item">
+              <span class="r-label">給水 / 嗅ぎ加速</span>
+              <span id="res-support" class="r-val">0 / 0</span>
+            </div>
+            <div class="result-item">
+              <span class="r-label">硬直回数 / 秒</span>
+              <span id="res-freeze" class="r-val">0回 / 0.0秒</span>
+            </div>
+            <div class="result-item">
+              <span class="r-label">勝利条件</span>
+              <span class="r-val">40.0%以上</span>
+            </div>
+          </div>
+          <div id="rival-breakdown" class="rival-breakdown"></div>
+          <button id="btn-rematch" class="primary-btn" type="button">もう一戦プレイ（再戦）</button>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

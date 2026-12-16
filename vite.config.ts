@@ -9,6 +9,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 100000000,
     cssCodeSplit: false,
     rollupOptions: {
+      input: 'dev.html',
       output: {
         inlineDynamicImports: true,
       },
