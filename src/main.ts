@@ -202,23 +202,28 @@ btnMute.addEventListener('click', () => {
   renderHud(engine.getHudSnapshot());
 });
 
-// Fair pause when tab becomes hidden or loses focus
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && engine.phase === 'playing') {
-    keysDown.clear();
-    touchHoldAction = false;
-    engine.pauseGame('タブが非表示になったため、公平に一時停止しました。');
-    renderHud(engine.getHudSnapshot());
-  }
-});
-
-window.addEventListener('blur', () => {
+// Fair pause when tab actually becomes hidden (avoid window.blur which fires spuriously on iOS touch)
+function handleTabHidden(): void {
   if (engine.phase === 'playing') {
     keysDown.clear();
     touchHoldAction = false;
-    engine.pauseGame('ウィンドウが非アクティブになったため、公平に一時停止しました。');
+    activeJoyPointerId = null;
+    touchMoveX = 0;
+    touchMoveZ = 0;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    engine.pauseGame('タブが非表示になったため、公平に一時停止しました。');
     renderHud(engine.getHudSnapshot());
   }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    handleTabHidden();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  handleTabHidden();
 });
 
 window.addEventListener('resize', () => {
